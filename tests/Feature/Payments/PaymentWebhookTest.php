@@ -7,6 +7,7 @@ namespace Tests\Feature\Payments;
 use App\Enums\ContributionStatus;
 use App\Jobs\ProcessPaymentEvent;
 use App\Models\Contribution;
+use App\Models\WebhookEvent;
 use App\Services\Payments\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -158,6 +159,18 @@ class PaymentWebhookTest extends TestCase
 
         // An attacker who knows the secret is empty could sign with ''.
         $this->sendRaw($body, hash_hmac('sha256', $body, ''))->assertUnauthorized();
+    }
+
+    public function test_placeholder_secret_from_env_example_rejects_everything(): void
+    {
+        // .env.example is public: a server still using its dummy value must not accept anything.
+        $dummy = 'change-me-dummy-webhook-secret';
+        config(['services.payments.webhook_secret' => $dummy]);
+        $contribution = Contribution::factory()->create();
+        $body = json_encode($this->event('evt_1', 'payment.succeeded', $contribution), JSON_THROW_ON_ERROR);
+
+        $this->sendRaw($body, hash_hmac('sha256', $body, $dummy))->assertUnauthorized();
+        $this->assertSame(0, WebhookEvent::count());
     }
 
     // ---------------------------------------------------------------

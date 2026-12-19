@@ -19,8 +19,9 @@ class VerifyWebhookSignature
     {
         $secret = (string) config('services.payments.webhook_secret');
 
-        // Fail closed: with an empty secret anyone could compute a valid signature.
-        if ($secret === '') {
+        // Fail closed: with an empty secret, or the public placeholder from
+        // .env.example, anyone could compute a valid signature.
+        if ($secret === '' || str_starts_with($secret, 'change-me')) {
             Log::error('Payment webhook rejected: WEBHOOK_SECRET is not configured');
 
             return $this->reject();
