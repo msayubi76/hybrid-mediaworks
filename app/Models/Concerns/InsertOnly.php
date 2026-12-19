@@ -1,0 +1,36 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models\Concerns;
+
+use App\Models\InsertOnlyViolation;
+
+/**
+ * Application-level insert-only guard. Blocks:
+ *  - $model->save() on an existing row, update(), touch(), increment() (via `updating`)
+ *  - $model->delete() (via `deleting`)
+ *  - query-builder writes that skip model events (via InsertOnlyBuilder)
+ * The database triggers are the second line of defence.
+ */
+trait InsertOnly
+{
+    public static function bootInsertOnly(): void
+    {
+        static::updating(function (): never {
+            throw InsertOnlyViolation::for(static::class, 'update');
+        });
+
+        static::deleting(function (): never {
+            throw InsertOnlyViolation::for(static::class, 'delete');
+        });
+    }
+
+    /**
+     * @param  \Illuminate\Database\Query\Builder  $query
+     */
+    public function newEloquentBuilder($query): InsertOnlyBuilder
+    {
+        return new InsertOnlyBuilder($query);
+    }
+}

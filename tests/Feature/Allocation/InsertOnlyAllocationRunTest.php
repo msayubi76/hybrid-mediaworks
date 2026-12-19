@@ -62,8 +62,9 @@ class InsertOnlyAllocationRunTest extends TestCase
 
     public function test_updating_a_line_model_is_blocked(): void
     {
+        // forceFill: get past the (also empty) $fillable guard to hit the insert-only guard itself.
         $this->expectException(InsertOnlyViolation::class);
-        $this->line->update(['amount_cents' => 1]);
+        $this->line->forceFill(['amount_cents' => 1])->save();
     }
 
     public function test_deleting_a_line_model_is_blocked(): void
