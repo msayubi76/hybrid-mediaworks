@@ -24,6 +24,24 @@ final class PoolService
     }
 
     /**
+     * Pool names for the given pool ids.
+     *
+     * @param  list<int>  $poolIds
+     * @return array<int, string> pool id => name
+     */
+    public function namesByIds(array $poolIds): array
+    {
+        if ($poolIds === []) {
+            return [];
+        }
+
+        return Pool::query()
+            ->whereIn('id', array_values(array_unique($poolIds)))
+            ->pluck('name', 'id')
+            ->all();
+    }
+
+    /**
      * Current members of a pool with their weights, ordered by id.
      *
      * @return list<array{id: int, name: string, weight: int}>

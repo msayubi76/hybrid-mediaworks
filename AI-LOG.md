@@ -84,3 +84,15 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
   should hold only models. I had it moved to `app/Http/Exceptions`. Same for the `InsertOnly`
   trait: moved from `app/Models/Concerns` to `app/Http/Traits`, and `InsertOnlyBuilder` to
   `app/Http/Builders`.
+
+## Part 4: Contributor page
+
+- Plan given: failing tests first for own-data-only, exact prop keys, an HTML leak check, and URL
+  tampering (another fan's reference, an internal numeric id, junk input); then the DTO, the scoped
+  service methods, the controller and the Vue pages.
+- Gap decisions proposed by the agent (listed in NOTES.md for my review): pending contributions are
+  hidden, "date" is the contribution date, a detail page was added so the URL-tampering rule has a
+  URL to tamper with.
+- Implementation passed all tests on the first run. Mutation checks by the agent: removing the
+  `user_id` filter from the detail query (1 test failed: the URL-tampering test), and sending whole
+  `Contribution` models with their pool to the page (4 failed). Restored afterwards.

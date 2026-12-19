@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AllocationRunController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\MyContributionsController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -17,6 +18,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', fn () => Inertia::render('Home'))->name('home');
+
+    Route::get('/contributions', [MyContributionsController::class, 'index'])->name('contributions.index');
+    // Public reference only ("c_" + lowercase ULID). Anything else, such as an
+    // internal numeric id, does not match the route and is a 404.
+    Route::get('/contributions/{reference}', [MyContributionsController::class, 'show'])
+        ->where('reference', 'c_[0-9a-z]{26}')
+        ->name('contributions.show');
 });
 
 Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {

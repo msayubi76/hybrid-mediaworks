@@ -9,6 +9,7 @@ use App\Enums\WebhookEventOutcome;
 use App\Jobs\ProcessPaymentEvent;
 use App\Models\Contribution;
 use App\Models\WebhookEvent;
+use App\Services\Pools\PoolService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -18,6 +19,68 @@ use Illuminate\Support\Facades\Log;
  */
 final class PaymentService
 {
+    /** Statuses a fan sees on "My contributions": completed payments and refunds. */
+    private const FAN_VISIBLE_STATUSES = [ContributionStatus::Paid, ContributionStatus::Refunded];
+
+    public function __construct(private readonly PoolService $pools) {}
+
+    /**
+     * A fan's own paid and refunded contributions, newest first.
+     * Scoped by user id in the query itself: another fan's rows are never loaded.
+     *
+     * @return list<ContributionSummary>
+     */
+    public function contributionsForFan(int $userId): array
+    {
+        $contributions = Contribution::query()
+            ->where('user_id', $userId)
+            ->whereIn('status', self::FAN_VISIBLE_STATUSES)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get(['reference', 'pool_id', 'amount_cents', 'status', 'created_at']);
+
+        $poolNames = $this->pools->namesByIds($contributions->pluck('pool_id')->all());
+
+        return $contributions
+            ->map(fn (Contribution $c): ContributionSummary => $this->summarise($c, $poolNames))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * One of the fan's own contributions by its public reference, or null.
+     * Another fan's reference returns null exactly like a reference that does not
+     * exist, so the caller answers 404 and leaks nothing.
+     */
+    public function contributionForFan(int $userId, string $reference): ?ContributionSummary
+    {
+        $contribution = Contribution::query()
+            ->where('user_id', $userId)
+            ->where('reference', $reference)
+            ->whereIn('status', self::FAN_VISIBLE_STATUSES)
+            ->first(['reference', 'pool_id', 'amount_cents', 'status', 'created_at']);
+
+        if ($contribution === null) {
+            return null;
+        }
+
+        return $this->summarise($contribution, $this->pools->namesByIds([$contribution->pool_id]));
+    }
+
+    /**
+     * @param  array<int, string>  $poolNames
+     */
+    private function summarise(Contribution $contribution, array $poolNames): ContributionSummary
+    {
+        return new ContributionSummary(
+            reference: $contribution->reference,
+            poolName: $poolNames[$contribution->pool_id] ?? '',
+            amountCents: $contribution->amount_cents,
+            date: $contribution->created_at->toDateString(),
+            status: $contribution->status->value,
+        );
+    }
+
     /**
      * Store a verified webhook event and queue it for processing.
      * Safe to call twice for the same event: the unique index on event_id makes

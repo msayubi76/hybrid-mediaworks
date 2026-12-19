@@ -15,6 +15,8 @@ _Work in progress. Updated at the end of each part._
   and `AllocationLine`, admin JSON endpoints `GET|POST /admin/pools/{pool}/allocation-runs`, and
   artisan commands `allocation:run {pool} [--reason=]` and `allocation:history {pool}`.
   Whole suite also verified against MariaDB 10.4 (XAMPP), not only SQLite.
+- Part 4: "My contributions" (`GET /contributions`) and a detail page (`GET /contributions/{reference}`),
+  Vue + Inertia, backed by `PaymentService::contributionsForFan()` / `contributionForFan()`.
 
 ## Key decisions
 
@@ -102,6 +104,28 @@ _Work in progress. Updated at the end of each part._
 - Admin endpoints are JSON only (no admin UI); `POST` is throttled to 10/min. Runs created from the
   console have no `created_by_user_id` (shell access = trusted operator).
 
+### Contributor page (Part 4)
+
+- **Only allowed fields:** the service returns a `ContributionSummary` DTO whose `toArray()` is the
+  exact browser shape: `reference, pool_name, amount_cents, date, status`. No model is passed to
+  Inertia. The query itself selects only the columns needed.
+- **Scoped queries, not checks after loading:** both service methods filter by `user_id` in SQL,
+  so another fan's row is never even loaded. Another fan's reference and a non-existent reference
+  both return 404, so the response does not reveal that the reference exists.
+- **No guessable ids:** URLs use the public reference (`c_` + ULID). The route only matches that
+  format, so `/contributions/17` (an internal id) or junk input is a 404 before any query.
+- **Tests:** exact top-level prop keys (`errors`, `auth`, `contributions`) and exact row keys; the
+  rendered HTML (which embeds the Inertia page JSON) contains no emails, no other fan's reference
+  or amount, no allocation amount, no member name or weight, and no `id`/`user_id`/`pool_id` keys.
+  Changing the URL to another fan's reference is tested.
+- Rules I chose where the brief was silent:
+  - The page lists **paid and refunded** contributions only, as the brief's status list says.
+    Pending ones (payment not confirmed) are hidden, on the list and the detail page.
+  - "Date" is the date the contribution was made (`created_at`). It always exists, unlike
+    `paid_at`, which is empty when a refund arrived before the success event.
+  - `pool_name` comes from `PoolService::namesByIds()`, not a join on the pools table.
+- Amounts are formatted in the browser with integer math (`resources/js/utils/money.js`), no floats.
+
 ## Security checklist
 
 - [x] `.env` git-ignored; `.env.example` holds a dummy `WEBHOOK_SECRET` only.
@@ -120,6 +144,9 @@ _Work in progress. Updated at the end of each part._
 - [x] Admin run endpoints behind `auth` + `can:admin`, checked again in the Form Request. Tested
   for fan (403) and guest (redirect).
 - [x] Insert-only enforced in app and database; unique `supersedes_id` and `(pool_id, sequence)`.
+- [x] Fans only reach their own contributions: queries scoped by `user_id`, public references in
+  URLs, route pattern rejects anything else. URL tampering tested.
+- [x] Minimal data to the browser: explicit DTO arrays, exact-keys tests, HTML leak test.
 - [ ] With more time: replay protection. The brief's signature does not cover a timestamp, so an
   old signed event could be replayed; idempotency makes replaying the *same* event harmless, but a
   signed timestamp header with a 5-minute window would be the proper fix.
