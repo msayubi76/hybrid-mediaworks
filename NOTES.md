@@ -17,6 +17,11 @@ _Work in progress. Updated at the end of each part._
 ## Security checklist
 
 - [x] `.env` git-ignored; `.env.example` holds a dummy `WEBHOOK_SECRET` only.
+- [x] Login: Form Request validation, throttled (5/min), same error for unknown email and wrong
+  password (no account enumeration), session regenerated on login, invalidated on logout.
+- [x] `is_admin` not mass assignable; admin actions go through the `admin` gate.
+- [x] Shared Inertia props expose only the user's name and admin flag (no email, no id). Tested.
+- [x] `Model::shouldBeStrict()` outside production (catches silent mass-assignment drops, N+1).
 
 ## Next steps with more time
 

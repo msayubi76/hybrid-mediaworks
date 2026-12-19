@@ -18,3 +18,16 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
 - Wrote `CLAUDE.md` with the money, webhook, insert-only, security and data-exposure rules before
   any feature code. Had the agent keep these log files updated per part; I review them.
 - Asked that all commits use my git identity.
+
+## Inertia + auth
+
+- Plan given: minimal manual Inertia v3 + Vue 3 install, small session login (Form Request,
+  throttled), `is_admin` flag kept out of `$fillable`, `can:admin` gate, shared props with no email.
+- Inertia v3 was newer than the agent's experience, so it read the installed package source
+  (middleware stub, root view component, config) before wiring it up instead of guessing the API.
+- Caught by tests: the agent turned on `Model::shouldBeStrict()`, which immediately
+  exposed a bug in its own code: freshly created users had no in-memory `is_admin`, so the
+  shared-props code read a missing attribute. Fixed with a model `$attributes` default.
+- Caught by tests: "Vite manifest not found". The suite would have broken on a fresh
+  clone without `npm run build`. Fixed with `withoutVite()` in the base `TestCase`, and added
+  "no built frontend assets" to the test rules in `CLAUDE.md`.
