@@ -96,3 +96,17 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
 - Implementation passed all tests on the first run. Mutation checks by the agent: removing the
   `user_id` filter from the detail query (1 test failed: the URL-tampering test), and sending whole
   `Contribution` models with their pool to the page (4 failed). Restored afterwards.
+
+## Seeder and README
+
+- Plan given: demo data the brief asks for, then a README a reviewer can follow, then actually
+  follow it from a fresh clone (composer install, `.env`, migrate + seed on MariaDB, tests, server,
+  queue worker, signed webhook, allocation commands, a raw `UPDATE` against the trigger).
+- **Agent mistake caught by that run:** the README's PowerShell webhook example passed the JSON body
+  to `php -r` as an argument. Windows PowerShell 5.1 strips the double quotes from native-command
+  arguments, so the signature was computed over `{id:...}` instead of the real body and every
+  request got 401. Replaced it with a native .NET `HMACSHA256` call and re-ran: 200, duplicate
+  ignored (one job queued), bad signature 401, contribution became `paid`. The bash/openssl version
+  was checked to produce the same signature as PHP.
+- The run also showed the login page returns 500 until `npm run build` has been done (the clone
+  skipped it). Expected, and the README lists the build step; tests do not need it.

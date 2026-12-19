@@ -17,6 +17,9 @@ _Work in progress. Updated at the end of each part._
   Whole suite also verified against MariaDB 10.4 (XAMPP), not only SQLite.
 - Part 4: "My contributions" (`GET /contributions`) and a detail page (`GET /contributions/{reference}`),
   Vue + Inertia, backed by `PaymentService::contributionsForFan()` / `contributionForFan()`.
+- Demo seeder (1 pool, 3 members weighted 1/1/2, 2 fans, 1 admin, contributions in every status,
+  fixed references for the README webhook example) and a README covering setup, demo accounts and
+  how to try each part. The README steps were run end to end from a fresh clone on MariaDB.
 
 ## Key decisions
 

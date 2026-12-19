@@ -126,8 +126,9 @@ curl -i -X POST http://127.0.0.1:8000/webhooks/payments \
 ```powershell
 $secret = ((Get-Content .env | Select-String '^WEBHOOK_SECRET=') -split '=', 2)[1]
 $body = '{"id":"evt_demo_1","type":"payment.succeeded","created":1765400000,"data":{"contribution_id":"c_demo0000000000000000000003","amount_cents":500}}'
-$sig = php -r "echo hash_hmac('sha256', `$argv[1], `$argv[2]);" $body $secret
-Invoke-WebRequest -Method Post -Uri http://127.0.0.1:8000/webhooks/payments `
+$hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($secret))
+$sig = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($body)) | ForEach-Object { $_.ToString('x2') })
+Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://127.0.0.1:8000/webhooks/payments `
   -ContentType 'application/json' -Headers @{ 'X-Signature' = $sig } -Body $body
 ```
 </details>
