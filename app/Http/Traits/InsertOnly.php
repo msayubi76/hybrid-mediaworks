@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Models\Concerns;
+namespace App\Http\Traits;
 
 use App\Http\Exceptions\InsertOnlyViolation;
+use App\Models\Concerns\InsertOnlyBuilder;
 
 /**
  * Application-level insert-only guard. Blocks:
