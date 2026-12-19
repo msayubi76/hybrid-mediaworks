@@ -28,6 +28,11 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'payments' => [
+        // Shared secret for X-Signature on payment webhooks. Empty = reject all.
+        'webhook_secret' => env('WEBHOOK_SECRET', ''),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

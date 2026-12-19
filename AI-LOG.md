@@ -46,3 +46,19 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
   (7 tests failed), and skipping the leftover-cent step (10 failed). Then restored it.
 - Reviewed by hand: no float anywhere (`intdiv`/`%` only), overflow guards before the
   multiplication and the weight sum, `fromArray` rejects `2.0` and `"2"` (not cast).
+
+## Part 2: Payment webhook
+
+- Plan given: schema commit first (pools, members, contributions, status enum), then failing
+  feature tests (the four the brief requires plus raw-body signature, empty secret, job retry,
+  amount mismatch, unknown contribution, invalid payloads, rate limit, log hygiene), then code.
+- Gap decisions proposed by the agent (amount must match exactly, unknown contribution recorded
+  and ignored, unknown type is 422, empty secret rejects everything); listed in NOTES.md for my review.
+- **Agent mistake:** while checking the migrations on SQLite, the agent ran
+  `migrate:fresh --database=sqlite`, which used the MySQL database name `teampool` as a file path
+  and created a 118 KB SQLite file in the project root. It got into the schema commit. The agent
+  noticed it in `git status` before pushing and removed it from the commit.
+- Implementation passed all tests on the first run. To check the tests, the agent broke three
+  safety checks and re-ran: allow `refunded → paid` (3 tests failed), sign re-encoded JSON instead
+  of the raw body (1 failed), plain `insert` instead of `insertOrIgnore` (1 failed). Then restored.
+- Not yet verified on MySQL (server not running at the time); tests ran on SQLite.

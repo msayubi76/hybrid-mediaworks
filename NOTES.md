@@ -8,6 +8,9 @@ _Work in progress. Updated at the end of each part._
 - Part 1: `App\Services\Allocation\AllocationCalculator` (plain PHP, no framework), with
   `MemberWeight` (input value object), `AllocationResult` (output DTO) and `InvalidAllocationInput`.
   35 unit tests, including 500 randomized invariant checks.
+- Part 2: `POST /webhooks/payments` → `VerifyWebhookSignature` middleware → `PaymentWebhookRequest`
+  → `PaymentWebhookController` → `PaymentService::receiveWebhook()` (store + queue) →
+  `ProcessPaymentEvent` job → `PaymentService::processEvent()`. 22 feature tests + enum transition tests.
 
 ## Key decisions
 
@@ -36,6 +39,33 @@ _Work in progress. Updated at the end of each part._
 - Known property: largest remainder can show the "Alabama paradox" (adding a member can change
   others' leftover cents). Acceptable here: deterministic and within one cent of the exact share.
 
+### Webhooks (Part 2)
+
+- **Signature:** `hash_hmac('sha256', $request->getContent(), secret)` on the raw bytes, compared
+  with `hash_equals`. Checked in middleware before validation, storage or dispatch. An empty
+  `WEBHOOK_SECRET` rejects everything (fail closed), otherwise anyone could sign with `''`.
+- **Idempotency:** `webhook_events.event_id` has a unique index; the event is stored with
+  `insertOrIgnore`, and the job is queued only when the row was actually inserted. Two
+  simultaneous deliveries of the same event cannot both insert, so it is processed once. Duplicates
+  still get `200` so the provider stops retrying.
+- **Job retries:** the job carries only the event id. `processEvent()` locks the event row and
+  skips it if `processed_at` is set, so a retried job applies nothing twice.
+- **Out of order:** statuses are a small state machine in `ContributionStatus::canTransitionTo()`:
+  `pending → paid`, `pending → refunded`, `paid → refunded`. `refunded` is terminal, so a refund
+  that arrives first wins and a late success is recorded as `ignored`. The contribution row is
+  locked (`lockForUpdate`) while the transition is applied.
+- **Fast 200:** the controller only validates, inserts one row and queues a job.
+- Rules I chose where the brief was silent:
+  - Event amount must equal the contribution amount; otherwise outcome `amount_mismatch` and
+    nothing changes (no partial payments or partial refunds).
+  - Unknown contribution reference: answer 200, store outcome `unknown_contribution`, change nothing.
+  - Unknown event type or malformed body (signed): `422`. Amounts must be real JSON integers
+    (`integer:strict`), so `"100"` and `100.0` are rejected.
+  - Each event's outcome (`applied`, `ignored`, `unknown_contribution`, `amount_mismatch`) is
+    stored for support and auditing. The raw payload is never stored or logged.
+- Routes live in `routes/webhooks.php`, outside the `web` group: no session, cookies or CSRF.
+  Errors there always render as JSON.
+
 ## Security checklist
 
 - [x] `.env` git-ignored; `.env.example` holds a dummy `WEBHOOK_SECRET` only.
@@ -44,6 +74,17 @@ _Work in progress. Updated at the end of each part._
 - [x] `is_admin` not mass assignable; admin actions go through the `admin` gate.
 - [x] Shared Inertia props expose only the user's name and admin flag (no email, no id). Tested.
 - [x] `Model::shouldBeStrict()` outside production (catches silent mass-assignment drops, N+1).
+- [x] Webhook: raw-body HMAC, `hash_equals`, 401 before any processing, fail closed on empty secret.
+- [x] Webhook rate limited (60/min per IP), counted before the signature check.
+- [x] Unique constraints on `webhook_events.event_id` and `contributions.reference`.
+- [x] `Contribution` and `WebhookEvent` have empty `$fillable`: money, owner and status never come
+  from input. Foreign keys `RESTRICT` deletes.
+- [x] Logs carry event id, type and outcome only. A test asserts the signature, secret, amount and
+  user email never reach the logs. Rejected signatures log the caller IP for abuse tracing.
+- [ ] With more time: replay protection. The brief's signature does not cover a timestamp, so an
+  old signed event could be replayed; idempotency makes replaying the *same* event harmless, but a
+  signed timestamp header with a 5-minute window would be the proper fix.
+- [ ] With more time: allow-list the provider's IP ranges; alert on repeated 401s.
 
 ## Next steps with more time
 
