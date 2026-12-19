@@ -31,3 +31,18 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
 - Caught by tests: "Vite manifest not found". The suite would have broken on a fresh
   clone without `npm run build`. Fixed with `withoutVite()` in the base `TestCase`, and added
   "no built frontend assets" to the test rules in `CLAUDE.md`.
+
+## Part 1: Allocation engine
+
+- Plan given: test-first. Tests for the four brief examples, the rounding rules, zero/missing
+  weights, validation and randomized invariants first, committed red; then the calculator.
+- Before coding I made the gap decisions myself (missing weight = 0, integer-only weights,
+  duplicate ids rejected, overflow throws) after the agent listed what the brief leaves open.
+- Inconsistency caught: the agent's own `CLAUDE.md` said "never commit a red suite",
+  which contradicts the test-first commit we agreed. The rule now has an explicit TDD exception
+  (a red `test:` commit only right before the `feat:` commit that turns it green).
+- Implementation passed all tests on the first run. To check the tests were not too weak, I had the
+  agent deliberately break the code twice and re-run: tie-break by highest id instead of lowest
+  (7 tests failed), and skipping the leftover-cent step (10 failed). Then restored it.
+- Reviewed by hand: no float anywhere (`intdiv`/`%` only), overflow guards before the
+  multiplication and the weight sum, `fromArray` rejects `2.0` and `"2"` (not cast).
