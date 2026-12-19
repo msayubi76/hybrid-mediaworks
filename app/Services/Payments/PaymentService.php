@@ -84,6 +84,18 @@ final class PaymentService
         });
     }
 
+    /**
+     * Sum of paid contributions for a pool, in cents. Refunded and pending
+     * contributions are excluded. Public entry point for the allocation service.
+     */
+    public function paidTotalForPool(int $poolId): int
+    {
+        return (int) Contribution::query()
+            ->where('pool_id', $poolId)
+            ->where('status', ContributionStatus::Paid)
+            ->sum('amount_cents');
+    }
+
     private function apply(WebhookEvent $event, ?Contribution $contribution): WebhookEventOutcome
     {
         if ($contribution === null) {

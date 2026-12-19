@@ -11,6 +11,10 @@ _Work in progress. Updated at the end of each part._
 - Part 2: `POST /webhooks/payments` → `VerifyWebhookSignature` middleware → `PaymentWebhookRequest`
   → `PaymentWebhookController` → `PaymentService::receiveWebhook()` (store + queue) →
   `ProcessPaymentEvent` job → `PaymentService::processEvent()`. 22 feature tests + enum transition tests.
+- Part 3: `AllocationRunService` (create, current, history, reproduce), insert-only `AllocationRun`
+  and `AllocationLine`, admin JSON endpoints `GET|POST /admin/pools/{pool}/allocation-runs`, and
+  artisan commands `allocation:run {pool} [--reason=]` and `allocation:history {pool}`.
+  Whole suite also verified against MariaDB 10.4 (XAMPP), not only SQLite.
 
 ## Key decisions
 
@@ -66,6 +70,38 @@ _Work in progress. Updated at the end of each part._
 - Routes live in `routes/webhooks.php`, outside the `web` group: no session, cookies or CSRF.
   Errors there always render as JSON.
 
+### Insert-only runs (Part 3)
+
+- **Two layers.** Application: the `InsertOnly` trait throws on the model `updating`/`deleting`
+  events, and swaps in an `InsertOnlyBuilder` that throws on query-builder `update`, `delete`,
+  `increment`, `upsert`, `touch`, `truncate` and friends (those skip model events). Database:
+  `BEFORE UPDATE` and `BEFORE DELETE` triggers on both tables abort the statement, so a script, a
+  console session or a bug that bypasses Eloquent is still stopped.
+- **Why triggers:** they are the only database-native way to forbid UPDATE/DELETE for every client
+  on MySQL/MariaDB and SQLite. The migration writes MySQL syntax (`SIGNAL SQLSTATE '45000'`) or
+  SQLite syntax (`RAISE(ABORT)`) depending on the driver, so the tests exercise the real guarantee.
+  In production I would also give the app's DB user only `SELECT, INSERT` on these tables.
+- **Gaps triggers do not cover:** `TRUNCATE` and `DROP` (DDL, no row triggers). Covered by the
+  grants above, not by this repo.
+- **`RESTRICT` foreign keys only:** MySQL cascading actions do not fire triggers, so a cascade could
+  silently delete lines. Pools, members and users referenced by a run cannot be deleted.
+- **Superseded without an UPDATE:** a run is superseded when another run's `supersedes_id` points at
+  it. `supersedes_id` is unique (a run can be corrected once, history is a single chain) and
+  `(pool_id, sequence)` is unique (no two runs in the same slot). Creating a run locks the pool row,
+  so two admins clicking at once are serialised; the unique indexes are the backstop.
+- **Correction flow:** creating a run for a pool that already has one automatically supersedes the
+  current run and requires a reason. Only paid contributions are summed (refunded and pending excluded).
+- **Snapshot:** each run stores `{method, total_cents, members: [{id, name, weight}]}`.
+  `reproduce()` recomputes from the snapshot, not today's data, and a test changes a member's
+  weight afterwards to prove it. Member names shown in history come from the snapshot too.
+- **Service boundaries:** `AllocationRunService` gets the paid total from
+  `PaymentService::paidTotalForPool()` and members from `PoolService::memberWeights()`; it never
+  reads `contributions` or `members` directly.
+- A pool with no members is rejected (nothing stored), so cents are never allocated to nobody. A
+  pool with members but no paid money gets a valid zero run.
+- Admin endpoints are JSON only (no admin UI); `POST` is throttled to 10/min. Runs created from the
+  console have no `created_by_user_id` (shell access = trusted operator).
+
 ## Security checklist
 
 - [x] `.env` git-ignored; `.env.example` holds a dummy `WEBHOOK_SECRET` only.
@@ -81,6 +117,9 @@ _Work in progress. Updated at the end of each part._
   from input. Foreign keys `RESTRICT` deletes.
 - [x] Logs carry event id, type and outcome only. A test asserts the signature, secret, amount and
   user email never reach the logs. Rejected signatures log the caller IP for abuse tracing.
+- [x] Admin run endpoints behind `auth` + `can:admin`, checked again in the Form Request. Tested
+  for fan (403) and guest (redirect).
+- [x] Insert-only enforced in app and database; unique `supersedes_id` and `(pool_id, sequence)`.
 - [ ] With more time: replay protection. The brief's signature does not cover a timestamp, so an
   old signed event could be replayed; idempotency makes replaying the *same* event harmless, but a
   signed timestamp header with a 5-minute window would be the proper fix.

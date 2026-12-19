@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Pools;
+
+use App\Models\Member;
+use App\Models\Pool;
+
+/**
+ * Owns pools and members. Other services must go through this class instead of
+ * querying those tables.
+ */
+final class PoolService
+{
+    /**
+     * Lock the pool row until the surrounding transaction ends, so two allocation
+     * runs for the same pool cannot be created at the same time.
+     * Must be called inside a DB transaction.
+     */
+    public function lockForAllocation(int $poolId): void
+    {
+        Pool::query()->whereKey($poolId)->lockForUpdate()->firstOrFail();
+    }
+
+    /**
+     * Current members of a pool with their weights, ordered by id.
+     *
+     * @return list<array{id: int, name: string, weight: int}>
+     */
+    public function memberWeights(int $poolId): array
+    {
+        return Member::query()
+            ->where('pool_id', $poolId)
+            ->orderBy('id')
+            ->get(['id', 'name', 'weight'])
+            ->map(fn (Member $member): array => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'weight' => $member->weight,
+            ])
+            ->values()
+            ->all();
+    }
+}

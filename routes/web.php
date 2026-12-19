@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AllocationRunController;
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -16,4 +17,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/', fn () => Inertia::render('Home'))->name('home');
+});
+
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/pools/{pool}/allocation-runs', [AllocationRunController::class, 'index'])
+        ->name('allocation-runs.index');
+    Route::post('/pools/{pool}/allocation-runs', [AllocationRunController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('allocation-runs.store');
 });

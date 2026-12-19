@@ -62,3 +62,21 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
   safety checks and re-ran: allow `refunded → paid` (3 tests failed), sign re-encoded JSON instead
   of the raw body (1 failed), plain `insert` instead of `insertOrIgnore` (1 failed). Then restored.
 - Not yet verified on MySQL (server not running at the time); tests ran on SQLite.
+
+## Part 3: Insert-only allocation runs
+
+- Plan given: two test-first rounds. First the insert-only storage (model, query builder and raw SQL
+  attempts must all fail; one correction per run; unique sequence; restricted deletes), then the run
+  service, admin endpoints and console commands.
+- Design agreed in planning: superseded state is derived from the newer run's `supersedes_id`
+  instead of updating the old run, since an UPDATE would break the insert-only rule.
+- **Agent mistake (test):** one test used `$line->update([...])`. With an empty `$fillable` that
+  throws a mass-assignment error before the insert-only guard runs, so the test passed for the
+  wrong reason. Changed it to `forceFill()->save()` so it checks the insert-only guard itself.
+- Agent added things the brief did not ask for: an `InsertOnlyBuilder` (query-builder `update()`
+  and `delete()` skip model events, so the model guard alone would miss them), a per-pool `sequence`
+  with a unique index (so two first runs cannot both exist), and a pool row lock during creation.
+- Mutation checks by the agent: counting refunded contributions in the total (3 tests failed),
+  dropping the "correction needs a reason" rule (2 failed). Restored afterwards.
+- Verified on the real database: the agent started XAMPP's MariaDB 10.4, ran the migrations, checked
+  the 4 triggers exist, and ran the full suite (112 tests) against it. All passed.
