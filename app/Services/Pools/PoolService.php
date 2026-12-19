@@ -13,6 +13,11 @@ use App\Models\Pool;
  */
 final class PoolService
 {
+    public function find(int $poolId): ?Pool
+    {
+        return Pool::query()->find($poolId);
+    }
+
     /**
      * Lock the pool row until the surrounding transaction ends, so two allocation
      * runs for the same pool cannot be created at the same time.

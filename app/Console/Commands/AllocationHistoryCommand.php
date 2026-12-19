@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\AllocationRun;
-use App\Models\Pool;
+use App\Services\Pools\PoolService;
 use App\Services\Allocation\AllocationRunService;
 use Illuminate\Console\Command;
 
@@ -15,9 +15,9 @@ class AllocationHistoryCommand extends Command
 
     protected $description = 'Show the current allocation run of a pool and its full history';
 
-    public function handle(AllocationRunService $runs): int
+    public function handle(AllocationRunService $runs, PoolService $pools): int
     {
-        $pool = Pool::query()->find((int) $this->argument('pool'));
+        $pool = $pools->find((int) $this->argument('pool'));
         if ($pool === null) {
             $this->error('Pool not found.');
 

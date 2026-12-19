@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Pool;
+use App\Services\Pools\PoolService;
 use App\Services\Allocation\AllocationRunRejected;
 use App\Services\Allocation\AllocationRunService;
 use Illuminate\Console\Command;
@@ -21,9 +21,9 @@ class AllocationRunCommand extends Command
 
     protected $description = 'Create an allocation run for a pool (or a correction run)';
 
-    public function handle(AllocationRunService $runs): int
+    public function handle(AllocationRunService $runs, PoolService $pools): int
     {
-        $pool = Pool::query()->find((int) $this->argument('pool'));
+        $pool = $pools->find((int) $this->argument('pool'));
         if ($pool === null) {
             $this->error('Pool not found.');
 
