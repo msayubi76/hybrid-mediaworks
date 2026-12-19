@@ -110,3 +110,20 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
   was checked to produce the same signature as PHP.
 - The run also showed the login page returns 500 until `npm run build` has been done (the clone
   skipped it). Expected, and the README lists the build step; tests do not need it.
+
+## Final review
+
+- Plan given: automated checks first (Pint, `composer audit`, `npm audit`, route list with
+  middleware, strict types, float use in money code), then a manual pass against the CLAUDE.md
+  rules (fillable, logging, queries in controllers, raw SQL, data sent to the browser).
+- **Agent-introduced issue found:** the route list showed `/_inertia/devtools/entries`. Inertia v3
+  ships devtools that switch on whenever `APP_ENV=local` and, in local, let any visitor read every
+  recorded request with its page props. The agent had installed Inertia without checking its
+  defaults. Fixed by publishing `config/inertia.php` with devtools off by default; the test runs in
+  the local environment and was confirmed to fail with the package default. Nothing had been
+  recorded on disk or committed.
+- **Gap found:** the webhook failed closed on an empty secret but accepted the public placeholder
+  from `.env.example`. Failing test first, then the fix.
+- Smaller fixes: the two allocation console commands queried the `Pool` model directly instead of
+  going through `PoolService`; `routes/webhooks.php` lacked `strict_types`; Pint reformatted
+  imports in 16 files. Audits found no vulnerabilities.

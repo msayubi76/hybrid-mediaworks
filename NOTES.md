@@ -150,6 +150,12 @@ _Work in progress. Updated at the end of each part._
 - [x] Fans only reach their own contributions: queries scoped by `user_id`, public references in
   URLs, route pattern rejects anything else. URL tampering tested.
 - [x] Minimal data to the browser: explicit DTO arrays, exact-keys tests, HTML leak test.
+- [x] Webhook also fails closed while `WEBHOOK_SECRET` still holds the public placeholder from
+  `.env.example` (found in the final review; tested).
+- [x] Inertia v3 devtools forced off in `config/inertia.php`. The package default turns them on
+  whenever `APP_ENV=local` and serves recorded requests, page props included, to any visitor at
+  `/_inertia/devtools/entries` (found in the final review; tested).
+- [x] `composer audit` and `npm audit`: no known vulnerabilities. Code style: Laravel Pint.
 - [ ] With more time: replay protection. The brief's signature does not cover a timestamp, so an
   old signed event could be replayed; idempotency makes replaying the *same* event harmless, but a
   signed timestamp header with a 5-minute window would be the proper fix.
@@ -157,7 +163,14 @@ _Work in progress. Updated at the end of each part._
 
 ## Next steps with more time
 
-- _TBD_
+- Signed timestamp on webhooks (replay window) and an alert on bursts of 401s.
+- Reconciliation job: compare our contribution statuses with the provider's API daily, so a lost
+  webhook cannot leave a payment `pending` forever.
+- Admin UI for allocation runs (today: JSON endpoint and console commands only), with a diff view
+  between a correction run and the run it supersedes.
+- Pagination on "My contributions" once a fan can have hundreds of rows.
+- Per-contribution currency if pools ever accept more than one currency (today: one implied currency).
+- CI pipeline: run the suite on both SQLite and MySQL, plus Pint and the audits.
 
 ## Time spent
 
