@@ -44,6 +44,14 @@ class User extends Authenticatable
     ];
 
     /**
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Contribution, $this>
+     */
+    public function contributions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Contribution::class);
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
