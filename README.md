@@ -1,66 +1,149 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TeamPool
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Fictional take-home: fans contribute money to a team pool, a fake payment provider confirms payments
+by webhook, and an allocation run splits the pool between its members (athletes) by weight.
 
-## About Laravel
+- **Part 1:** allocation engine: [`app/Services/Allocation/AllocationCalculator.php`](app/Services/Allocation/AllocationCalculator.php)
+- **Part 2:** payment webhook: `POST /webhooks/payments`, [`app/Services/Payments/PaymentService.php`](app/Services/Payments/PaymentService.php)
+- **Part 3:** insert-only allocation runs: [`app/Services/Allocation/AllocationRunService.php`](app/Services/Allocation/AllocationRunService.php)
+- **Part 4:** "My contributions" page: `GET /contributions`
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Decisions, security checklist and what I'd do next: [`NOTES.md`](NOTES.md).
+How I worked with the coding agent: [`AI-LOG.md`](AI-LOG.md) and the rules it followed, [`CLAUDE.md`](CLAUDE.md).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 8.2+ with `pdo_mysql` (or `pdo_sqlite`), Composer 2
+- MySQL 8 / MariaDB 10.4+ (the app's database), or SQLite for a quick look
+- Node 18+ and npm, only to build the frontend
 
-## Learning Laravel
+## Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+Create the database and check the `DB_*` values in `.env` (defaults: `teampool` on `127.0.0.1:3306`, user `root`, no password):
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+mysql -u root -e "CREATE DATABASE teampool CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+```
 
-## Laravel Sponsors
+<details>
+<summary>No MySQL? Use SQLite instead</summary>
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+In `.env` set `DB_CONNECTION=sqlite` and remove the other `DB_*` lines, then create the file:
 
-### Premium Partners
+```bash
+touch database/database.sqlite
+```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+The insert-only triggers have a SQLite version too, so everything works the same.
+</details>
 
-## Contributing
+Then:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```bash
+php artisan migrate --seed
+npm install && npm run build
+```
 
-## Code of Conduct
+Set a real random `WEBHOOK_SECRET` in `.env` (the one in `.env.example` is a dummy):
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
 
-## Security Vulnerabilities
+## Run
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Two processes: the web server and a queue worker (webhook events are processed by a queued job).
 
-## License
+```bash
+php artisan serve
+php artisan queue:work
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Open http://127.0.0.1:8000 and log in with a demo account.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+Tests need no database setup and no frontend build: they run on SQLite in memory with a synchronous queue.
+
+## Demo data
+
+`php artisan migrate --seed` creates (all fictional, password `password` for every account):
+
+| Account | Email | Role |
+|---|---|---|
+| Admin | `admin@teampool.test` | admin |
+| Alice Fan | `alice@teampool.test` | fan |
+| Bob Fan | `bob@teampool.test` | fan |
+
+Pool **Harbour Hawks** with members Jordan Reyes (weight 1), Sam Okafor (1) and Riley Chen (2), and contributions:
+
+| Reference | Fan | Amount | Status |
+|---|---|---|---|
+| `c_demo0000000000000000000001` | Alice | 25.00 | paid |
+| `c_demo0000000000000000000002` | Alice | 10.00 | refunded |
+| `c_demo0000000000000000000003` | Alice | 5.00 | pending |
+| `c_demo0000000000000000000004` | Bob | 40.00 | paid |
+| `c_demo0000000000000000000005` | Bob | 15.00 | pending |
+
+## Try it
+
+### My contributions (Part 4)
+
+Log in as Alice and open http://127.0.0.1:8000/contributions: her paid and refunded contributions only.
+Opening one of Bob's references, e.g. `/contributions/c_demo0000000000000000000004`, returns 404.
+
+### Send a signed webhook (Part 2)
+
+Mark Alice's pending 5.00 contribution as paid. The signature is `hex(HMAC-SHA256(raw_body, WEBHOOK_SECRET))`.
+
+```bash
+SECRET=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
+BODY='{"id":"evt_demo_1","type":"payment.succeeded","created":1765400000,"data":{"contribution_id":"c_demo0000000000000000000003","amount_cents":500}}'
+SIG=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$SECRET" | sed 's/^.* //')
+
+curl -i -X POST http://127.0.0.1:8000/webhooks/payments \
+  -H "Content-Type: application/json" -H "X-Signature: $SIG" --data "$BODY"
+```
+
+- `200 {"received":true}`, and once the queue worker has run the job, the contribution is `paid`.
+- Send the same request again: still `200`, but nothing is processed twice.
+- Change the body or the signature: `401`.
+- Send a `payment.refunded` for a pending contribution, then a `payment.succeeded`: it stays `refunded`.
+
+<details>
+<summary>PowerShell version</summary>
+
+```powershell
+$secret = ((Get-Content .env | Select-String '^WEBHOOK_SECRET=') -split '=', 2)[1]
+$body = '{"id":"evt_demo_1","type":"payment.succeeded","created":1765400000,"data":{"contribution_id":"c_demo0000000000000000000003","amount_cents":500}}'
+$sig = php -r "echo hash_hmac('sha256', `$argv[1], `$argv[2]);" $body $secret
+Invoke-WebRequest -Method Post -Uri http://127.0.0.1:8000/webhooks/payments `
+  -ContentType 'application/json' -Headers @{ 'X-Signature' = $sig } -Body $body
+```
+</details>
+
+### Allocation runs (Part 3)
+
+From the console (trusted operator):
+
+```bash
+php artisan allocation:run 1                                   # first run of pool 1
+php artisan allocation:run 1 --reason="Refund after close"     # correction: supersedes the current run
+php artisan allocation:history 1                               # current run + full history
+```
+
+Or over HTTP as the admin (logged in): `GET /admin/pools/1/allocation-runs` returns the current run and
+history as JSON; `POST` to the same URL (optional `reason`) creates a run. Fans get `403`.
+
+Runs and their lines can't be changed: try `UPDATE allocation_runs SET total_cents = 0;` in a MySQL
+console and the database trigger rejects it.
