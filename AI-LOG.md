@@ -41,11 +41,11 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
 - Inconsistency caught: the agent's own `CLAUDE.md` said "never commit a red suite",
   which contradicts the test-first commit we agreed. The rule now has an explicit TDD exception
   (a red `test:` commit only right before the `feat:` commit that turns it green).
-- Implementation passed all tests on the first run. To check the tests were not too weak, I had the
-  agent deliberately break the code twice and re-run: tie-break by highest id instead of lowest
+- Implementation passed all tests on the first run. To check the tests were not too weak, the
+  agent deliberately broke the code twice and re-ran: tie-break by highest id instead of lowest
   (7 tests failed), and skipping the leftover-cent step (10 failed). Then restored it.
-- Reviewed by hand: no float anywhere (`intdiv`/`%` only), overflow guards before the
-  multiplication and the weight sum, `fromArray` rejects `2.0` and `"2"` (not cast).
+- Agent's own checklist for the code: no float anywhere (`intdiv`/`%` only), overflow guards before
+  the multiplication and the weight sum, `fromArray` rejects `2.0` and `"2"` (not cast).
 
 ## Part 2: Payment webhook
 
