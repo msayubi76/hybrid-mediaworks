@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Concerns;
 
-use App\Models\InsertOnlyViolation;
+use App\Http\Exceptions\InsertOnlyViolation;
 
 /**
  * Application-level insert-only guard. Blocks:

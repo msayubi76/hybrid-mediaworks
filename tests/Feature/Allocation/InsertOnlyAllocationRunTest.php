@@ -6,7 +6,7 @@ namespace Tests\Feature\Allocation;
 
 use App\Models\AllocationLine;
 use App\Models\AllocationRun;
-use App\Models\InsertOnlyViolation;
+use App\Http\Exceptions\InsertOnlyViolation;
 use App\Models\Member;
 use App\Models\Pool;
 use Illuminate\Database\QueryException;

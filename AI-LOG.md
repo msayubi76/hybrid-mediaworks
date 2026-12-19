@@ -80,3 +80,5 @@ Short log of the plan I gave the agent, where it went wrong, and what I correcte
   dropping the "correction needs a reason" rule (2 failed). Restored afterwards.
 - Verified on the real database: the agent started XAMPP's MariaDB 10.4, ran the migrations, checked
   the 4 triggers exist, and ran the full suite (112 tests) against it. All passed.
+- **My correction:** the agent put the `InsertOnlyViolation` exception in `app/Models`, which
+  should hold only models. I had it moved to `app/Http/Exceptions`.
