@@ -7,10 +7,12 @@ namespace Tests\Feature\Payments;
 use App\Enums\ContributionStatus;
 use App\Jobs\ProcessPaymentEvent;
 use App\Models\Contribution;
+use App\Services\Payments\PaymentService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class PaymentWebhookTest extends TestCase
@@ -203,11 +205,11 @@ class PaymentWebhookTest extends TestCase
 
         /** @var ProcessPaymentEvent $job */
         $job = Queue::pushed(ProcessPaymentEvent::class)->first();
-        $job->handle(app(\App\Services\Payments\PaymentService::class));
+        $job->handle(app(PaymentService::class));
         $paidAt = $contribution->refresh()->paid_at;
 
         $this->travel(5)->minutes();
-        $job->handle(app(\App\Services\Payments\PaymentService::class)); // e.g. a queue retry
+        $job->handle(app(PaymentService::class)); // e.g. a queue retry
 
         $this->assertEquals($paidAt, $contribution->refresh()->paid_at);
     }
@@ -266,7 +268,7 @@ class PaymentWebhookTest extends TestCase
     /**
      * @param  array<string, mixed>  $payload
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('invalidPayloads')]
+    #[DataProvider('invalidPayloads')]
     public function test_signed_but_invalid_payload_is_rejected(array $payload): void
     {
         $this->send($payload)->assertUnprocessable();

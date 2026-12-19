@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Allocation;
 
+use App\Http\Exceptions\InsertOnlyViolation;
 use App\Models\AllocationLine;
 use App\Models\AllocationRun;
-use App\Http\Exceptions\InsertOnlyViolation;
 use App\Models\Member;
 use App\Models\Pool;
 use Illuminate\Database\QueryException;

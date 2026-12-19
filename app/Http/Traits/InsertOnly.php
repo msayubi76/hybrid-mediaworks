@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Traits;
 
-use App\Http\Exceptions\InsertOnlyViolation;
 use App\Http\Builders\InsertOnlyBuilder;
+use App\Http\Exceptions\InsertOnlyViolation;
+use Illuminate\Database\Query\Builder;
 
 /**
  * Application-level insert-only guard. Blocks:
@@ -28,7 +29,7 @@ trait InsertOnly
     }
 
     /**
-     * @param  \Illuminate\Database\Query\Builder  $query
+     * @param  Builder  $query
      */
     public function newEloquentBuilder($query): InsertOnlyBuilder
     {

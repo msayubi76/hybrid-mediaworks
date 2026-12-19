@@ -9,6 +9,7 @@ use App\Models\Pool;
 use App\Models\User;
 use App\Services\Payments\PaymentService;
 use App\Services\Pools\PoolService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -111,9 +112,9 @@ final class AllocationRunService
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Builder<AllocationRun>
+     * @return Builder<AllocationRun>
      */
-    private function runsOf(Pool $pool): \Illuminate\Database\Eloquent\Builder
+    private function runsOf(Pool $pool): Builder
     {
         return AllocationRun::query()
             ->where('pool_id', $pool->id)

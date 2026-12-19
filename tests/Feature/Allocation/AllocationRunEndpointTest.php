@@ -37,7 +37,7 @@ class AllocationRunEndpointTest extends TestCase
 
     private function url(?Pool $pool = null): string
     {
-        return "/admin/pools/".($pool ?? $this->pool)->id.'/allocation-runs';
+        return '/admin/pools/'.($pool ?? $this->pool)->id.'/allocation-runs';
     }
 
     public function test_admin_can_create_a_run(): void

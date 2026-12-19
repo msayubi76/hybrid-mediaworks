@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Http\Traits\InsertOnly;
+use Database\Factories\AllocationRunFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,7 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  */
 class AllocationRun extends Model
 {
-    /** @use HasFactory<\Database\Factories\AllocationRunFactory> */
+    /** @use HasFactory<AllocationRunFactory> */
     use HasFactory, InsertOnly;
 
     public const UPDATED_AT = null;

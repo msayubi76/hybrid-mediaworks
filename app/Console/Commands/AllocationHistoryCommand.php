@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\AllocationRun;
-use App\Services\Pools\PoolService;
 use App\Services\Allocation\AllocationRunService;
+use App\Services\Pools\PoolService;
 use Illuminate\Console\Command;
 
 class AllocationHistoryCommand extends Command

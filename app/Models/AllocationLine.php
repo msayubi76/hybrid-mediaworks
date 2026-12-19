@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Http\Traits\InsertOnly;
+use Database\Factories\AllocationLineFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class AllocationLine extends Model
 {
-    /** @use HasFactory<\Database\Factories\AllocationLineFactory> */
+    /** @use HasFactory<AllocationLineFactory> */
     use HasFactory, InsertOnly;
 
     public const UPDATED_AT = null;

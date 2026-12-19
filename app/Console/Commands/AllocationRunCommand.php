@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Services\Pools\PoolService;
 use App\Services\Allocation\AllocationRunRejected;
 use App\Services\Allocation\AllocationRunService;
+use App\Services\Pools\PoolService;
 use Illuminate\Console\Command;
 
 /**

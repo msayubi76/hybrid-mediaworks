@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Database\Factories\PoolFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pool extends Model
 {
-    /** @use HasFactory<\Database\Factories\PoolFactory> */
+    /** @use HasFactory<PoolFactory> */
     use HasFactory;
 
     /**
