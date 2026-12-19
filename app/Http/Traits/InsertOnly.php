@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Traits;
 
 use App\Http\Exceptions\InsertOnlyViolation;
-use App\Models\Concerns\InsertOnlyBuilder;
+use App\Http\Builders\InsertOnlyBuilder;
 
 /**
  * Application-level insert-only guard. Blocks:
