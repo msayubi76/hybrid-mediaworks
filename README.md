@@ -50,11 +50,23 @@ php artisan migrate --seed
 npm install && npm run build
 ```
 
-Set a real random `WEBHOOK_SECRET` in `.env` (the one in `.env.example` is a dummy):
+**Required for webhooks:** replace the dummy `WEBHOOK_SECRET` in `.env` with a random one. The
+endpoint rejects every request (`401`) while the placeholder from `.env.example` is still set,
+because that value is public.
+
+Bash / macOS / Linux / Git Bash:
 
 ```bash
-php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+sed -i.bak "s/^WEBHOOK_SECRET=.*/WEBHOOK_SECRET=$(php -r 'echo bin2hex(random_bytes(32));')/" .env
 ```
+
+Windows PowerShell:
+
+```powershell
+$new = php -r "echo bin2hex(random_bytes(32));"; (Get-Content .env) -replace '^WEBHOOK_SECRET=.*', "WEBHOOK_SECRET=$new" | Set-Content -Encoding utf8 .env
+```
+
+If `php artisan serve` is already running, restart it after changing `.env`.
 
 ## Run
 
@@ -105,6 +117,9 @@ Opening one of Bob's references, e.g. `/contributions/c_demo00000000000000000000
 ### Send a signed webhook (Part 2)
 
 Mark Alice's pending 5.00 contribution as paid. The signature is `hex(HMAC-SHA256(raw_body, WEBHOOK_SECRET))`.
+Needs the real `WEBHOOK_SECRET` from Setup, the server and the queue worker running.
+
+**Bash / macOS / Linux / Git Bash** (not PowerShell):
 
 ```bash
 SECRET=$(grep '^WEBHOOK_SECRET=' .env | cut -d= -f2)
@@ -115,13 +130,7 @@ curl -i -X POST http://127.0.0.1:8000/webhooks/payments \
   -H "Content-Type: application/json" -H "X-Signature: $SIG" --data "$BODY"
 ```
 
-- `200 {"received":true}`, and once the queue worker has run the job, the contribution is `paid`.
-- Send the same request again: still `200`, but nothing is processed twice.
-- Change the body or the signature: `401`.
-- Send a `payment.refunded` for a pending contribution, then a `payment.succeeded`: it stays `refunded`.
-
-<details>
-<summary>PowerShell version</summary>
+**Windows PowerShell** (paste all lines at once):
 
 ```powershell
 $secret = ((Get-Content .env | Select-String '^WEBHOOK_SECRET=') -split '=', 2)[1]
@@ -131,7 +140,14 @@ $sig = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes($body)) | ForEach
 Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://127.0.0.1:8000/webhooks/payments `
   -ContentType 'application/json' -Headers @{ 'X-Signature' = $sig } -Body $body
 ```
-</details>
+
+What to expect:
+
+- `200 {"received":true}`, and once the queue worker has run the job, the contribution is `paid`
+  (Alice's page shows a new 5.00 paid row).
+- Send the same request again: still `200`, but nothing is processed twice.
+- Change the body or the signature: `401`.
+- Send a `payment.refunded` for a pending contribution, then a `payment.succeeded`: it stays `refunded`.
 
 ### Allocation runs (Part 3)
 
