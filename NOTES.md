@@ -1,7 +1,5 @@
 # NOTES
 
-_Work in progress. Updated at the end of each part._
-
 ## What I built / what I skipped
 
 - Setup: Laravel 12, MySQL for the app, SQLite in-memory for tests, Vue 3 + Inertia (minimal manual install).
@@ -20,6 +18,17 @@ _Work in progress. Updated at the end of each part._
 - Demo seeder (1 pool, 3 members weighted 1/1/2, 2 fans, 1 admin, contributions in every status,
   fixed references for the README webhook example) and a README covering setup, demo accounts and
   how to try each part. The README steps were run end to end from a fresh clone on MariaDB.
+
+Skipped on purpose:
+
+- **Admin UI for allocation runs.** Runs are created and viewed through the admin JSON endpoint
+  and the artisan commands; the brief asks for "an endpoint or command".
+- **Sign-up and checkout.** Fans cannot register or start a payment in the app; the seeder creates
+  accounts and contributions, and payments arrive only by webhook from the (fake) provider.
+- **Webhook replay protection.** The brief's signature covers only the body, with no timestamp, so
+  an old signed event could be re-sent. Re-sending the same event is harmless (idempotent); a
+  signed timestamp with a short window is listed under next steps.
+- **Pagination on "My contributions".** Not needed at demo size; needed once a fan has hundreds of rows.
 
 ## Key decisions
 
