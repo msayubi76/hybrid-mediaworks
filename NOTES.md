@@ -183,4 +183,4 @@ Skipped on purpose:
 
 ## Time spent
 
-- _TBD (filled in by me)_
+- About 5 hours (planning, building with the agent, reviewing and testing).
